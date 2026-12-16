@@ -25,6 +25,7 @@ import { Test2ACodeAnalysis, Test2BCodingLab } from './components/Test2CodeAnaly
 import { Test3Tracing } from './components/Test3Tracing';
 import { SandboxView } from './components/SandboxView';
 import { CheatsheetView } from './components/CheatsheetView';
+import { MathText } from './components/MathText';
 
 type AppPage = 'exams' | 'sandbox' | 'cheatsheet';
 type ExamTab = 'overview' | 'test1' | 'test2a' | 'test2b' | 'test3';
@@ -380,10 +381,10 @@ export default function App() {
                 </div>
 
                 <h2 className="text-xl font-bold tracking-tight text-neutral-900 dark:text-neutral-100">
-                  {activeExam.title}
+                  <MathText text={activeExam.title} />
                 </h2>
                 <p className="mt-1 text-xs leading-relaxed text-neutral-500 dark:text-neutral-400">
-                  {activeExam.subtitle}
+                  <MathText text={activeExam.subtitle} />
                 </p>
 
                 {/* Primary Controls Row */}
@@ -427,7 +428,9 @@ export default function App() {
                     {activeExam.syllabusOutcomes.map((lo, idx) => (
                       <li key={idx} className="flex items-start gap-2">
                         <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-neutral-400" />
-                        <span>{lo}</span>
+                        <span>
+                          <MathText text={lo} />
+                        </span>
                       </li>
                     ))}
                   </ul>
@@ -503,7 +506,7 @@ export default function App() {
                             {card.title}
                           </h3>
                           <p className="mt-1 text-xs leading-relaxed text-neutral-500 dark:text-neutral-400">
-                            {card.desc}
+                            <MathText text={card.desc} />
                           </p>
                         </div>
 

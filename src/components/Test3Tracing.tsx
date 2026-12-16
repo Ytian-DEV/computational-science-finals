@@ -84,7 +84,7 @@ export const Test3Tracing: React.FC<Test3TracingProps> = ({
               III. Program Tracing (20 pts — 5 pts per cell output)
             </span>
             <h3 className="mt-0.5 text-base font-semibold text-neutral-900 dark:text-neutral-100">
-              {problem.title}
+              <MathText text={problem.title} />
             </h3>
             <p className="text-xs text-neutral-500 dark:text-neutral-400">
               Trace each Jupyter cell&apos;s exact Python / SymPy output. Use Python syntax (e.g.{' '}
@@ -130,7 +130,7 @@ export const Test3Tracing: React.FC<Test3TracingProps> = ({
 
         <div className="mt-4 rounded-xl border border-neutral-200 bg-neutral-50 px-4 py-3 dark:border-neutral-800 dark:bg-neutral-950">
           <div className="text-xs font-medium text-neutral-600 dark:text-neutral-400">
-            {problem.formulaHintLabel}
+            <MathText text={problem.formulaHintLabel} />
           </div>
           <div className="mt-1 text-sm text-neutral-900 dark:text-neutral-100">
             <MathText text={problem.formulaHintLatex} block />

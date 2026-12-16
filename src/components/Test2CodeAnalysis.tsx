@@ -63,9 +63,11 @@ export const Test2ACodeAnalysis: React.FC<Test2AProps> = ({
               II-A. Code Analysis (20 pts — 10 blanks × 2 pts)
             </span>
             <h3 className="mt-0.5 text-base font-semibold text-neutral-900 dark:text-neutral-100">
-              {problem.title}
+              <MathText text={problem.title} />
             </h3>
-            <p className="text-xs text-neutral-500 dark:text-neutral-400">{problem.subtitle}</p>
+            <p className="text-xs text-neutral-500 dark:text-neutral-400">
+              <MathText text={problem.subtitle} />
+            </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <button
@@ -267,9 +269,11 @@ export const Test2BCodingLab: React.FC<Test2BProps> = ({
               II-B. Programming on Paper → Live Coding Box (30 pts)
             </span>
             <h3 className="mt-0.5 text-base font-semibold text-neutral-900 dark:text-neutral-100">
-              {problem.title}
+              <MathText text={problem.title} />
             </h3>
-            <p className="text-xs text-neutral-500 dark:text-neutral-400">{problem.subtitle}</p>
+            <p className="text-xs text-neutral-500 dark:text-neutral-400">
+              <MathText text={problem.subtitle} />
+            </p>
           </div>
           <button
             type="button"

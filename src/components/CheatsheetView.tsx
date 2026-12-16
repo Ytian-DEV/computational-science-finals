@@ -25,7 +25,7 @@ export const CheatsheetView: React.FC = () => {
                 {card.module}
               </span>
               <h3 className="mt-2 text-sm font-semibold text-neutral-900 dark:text-neutral-100">
-                {card.title}
+                <MathText text={card.title} />
               </h3>
               <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
                 <MathText text={card.summary} />
