@@ -18,7 +18,6 @@ export interface McqQuestion {
 export interface CodeBlank {
   id: string;
   label: string;
-  placeholder: string;
   acceptedAnswers: string[];
   hint: string;
 }

@@ -162,7 +162,7 @@ export const Test2ACodeAnalysis: React.FC<Test2AProps> = ({
                     type="text"
                     value={val}
                     onChange={(e) => onBlankChange(blankId, e.target.value)}
-                    placeholder={def.placeholder}
+                    aria-label={`Blank ${def.label}`}
                     style={{ width: `${widthCh}ch` }}
                     className={`code-blank inline-block rounded-md border px-2 py-0.5 font-mono text-xs leading-5 outline-none transition ${ring}`}
                   />

@@ -26,7 +26,7 @@ export function isBlankCorrect(userInput: string | undefined, blank: CodeBlank):
 export function buildFilledCode(template: string, blanks: Record<string, string>, definitions: CodeBlank[]): string {
   let code = template;
   definitions.forEach((b) => {
-    const val = (blanks[b.id] || '').trim() || b.placeholder || '___';
+    const val = (blanks[b.id] || '').trim() || '___';
     code = code.split(`{{${b.id}}}`).join(val);
   });
   return code;
