@@ -1,4 +1,5 @@
 import { VerificationCheck } from '../types/exam';
+import { LabTestCaseResult } from '../types/lab';
 
 export type PyodideStatus = 'idle' | 'loading' | 'ready' | 'running' | 'error';
 
@@ -7,6 +8,14 @@ export interface RunPythonResponse {
   stderr: string;
   plots: string[];
   checks: VerificationCheck[];
+  runtimeOk: boolean;
+}
+
+export interface RunLabTestsResponse {
+  stdout: string;
+  stderr: string;
+  plots: string[];
+  tests: LabTestCaseResult[];
   runtimeOk: boolean;
 }
 
@@ -121,6 +130,19 @@ class PyodideClient {
     return this.post<RunPythonResponse>(
       { action: 'run', code, packages, verifyCode },
       60000
+    );
+  }
+
+  public async runLabTests(
+    code: string,
+    packages: string[] = [],
+    datasetSetupCode = '',
+    testHarnessCode = ''
+  ): Promise<RunLabTestsResponse> {
+    this.setStatus('running', 'Running Python & automated tests...');
+    return this.post<RunLabTestsResponse>(
+      { action: 'run_lab_tests', code, packages, datasetSetupCode, testHarnessCode },
+      75000
     );
   }
 

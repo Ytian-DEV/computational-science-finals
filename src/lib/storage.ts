@@ -1,4 +1,5 @@
 import { ExamAttemptState, MockExam } from '../types/exam';
+import { LabAttemptState, LabProblem } from '../types/lab';
 
 const STORAGE_KEY = 'compscitrack_csci143_v1';
 
@@ -6,6 +7,8 @@ export interface PersistedAppState {
   darkMode: boolean;
   activeExamId: string;
   attempts: Record<string, ExamAttemptState>;
+  activeLabId: string;
+  labAttempts: Record<string, LabAttemptState>;
 }
 
 export function createEmptyAttempt(exam: MockExam): ExamAttemptState {
@@ -19,10 +22,25 @@ export function createEmptyAttempt(exam: MockExam): ExamAttemptState {
   };
 }
 
-export function loadPersistedState(exams: MockExam[]): PersistedAppState {
+export function createEmptyLabAttempt(problem: LabProblem): LabAttemptState {
+  return {
+    code: problem.starterCode,
+    solved: false,
+  };
+}
+
+export function loadPersistedState(
+  exams: MockExam[],
+  labs: LabProblem[] = []
+): PersistedAppState {
   const defaultAttempts: Record<string, ExamAttemptState> = {};
   exams.forEach((ex) => {
     defaultAttempts[ex.id] = createEmptyAttempt(ex);
+  });
+
+  const defaultLabAttempts: Record<string, LabAttemptState> = {};
+  labs.forEach((lb) => {
+    defaultLabAttempts[lb.id] = createEmptyLabAttempt(lb);
   });
 
   try {
@@ -32,6 +50,8 @@ export function loadPersistedState(exams: MockExam[]): PersistedAppState {
         darkMode: false,
         activeExamId: exams[0]?.id ?? 'E1',
         attempts: defaultAttempts,
+        activeLabId: labs[0]?.id ?? 'L1',
+        labAttempts: defaultLabAttempts,
       };
     }
     const parsed = JSON.parse(raw) as Partial<PersistedAppState>;
@@ -47,23 +67,62 @@ export function loadPersistedState(exams: MockExam[]): PersistedAppState {
       }
     });
 
+    const mergedLabAttempts: Record<string, LabAttemptState> = { ...defaultLabAttempts };
+    labs.forEach((lb) => {
+      const saved = parsed.labAttempts?.[lb.id];
+      if (saved) {
+        mergedLabAttempts[lb.id] = {
+          ...createEmptyLabAttempt(lb),
+          ...saved,
+          code: saved.code || lb.starterCode,
+        };
+      }
+    });
+
     return {
       darkMode: Boolean(parsed.darkMode),
-      activeExamId: parsed.activeExamId && mergedAttempts[parsed.activeExamId] ? parsed.activeExamId : (exams[0]?.id ?? 'E1'),
+      activeExamId:
+        parsed.activeExamId && mergedAttempts[parsed.activeExamId]
+          ? parsed.activeExamId
+          : exams[0]?.id ?? 'E1',
       attempts: mergedAttempts,
+      activeLabId:
+        parsed.activeLabId && mergedLabAttempts[parsed.activeLabId]
+          ? parsed.activeLabId
+          : labs[0]?.id ?? 'L1',
+      labAttempts: mergedLabAttempts,
     };
   } catch {
     return {
       darkMode: false,
       activeExamId: exams[0]?.id ?? 'E1',
       attempts: defaultAttempts,
+      activeLabId: labs[0]?.id ?? 'L1',
+      labAttempts: defaultLabAttempts,
     };
   }
 }
 
 export function savePersistedState(state: PersistedAppState): void {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    // Strip base64 plot PNGs from labAttempts to prevent localStorage quota overflow
+    const sanitizedLabAttempts: Record<string, LabAttemptState> = {};
+    Object.entries(state.labAttempts).forEach(([id, att]) => {
+      sanitizedLabAttempts[id] = {
+        ...att,
+        lastResult: att.lastResult
+          ? { ...att.lastResult, plots: [] }
+          : undefined,
+      };
+    });
+
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({
+        ...state,
+        labAttempts: sanitizedLabAttempts,
+      })
+    );
   } catch {
     // Ignore storage quota errors
   }

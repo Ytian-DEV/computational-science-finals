@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
+  FlaskConical,
   BookOpen,
   Terminal,
   FileText,
@@ -13,10 +14,13 @@ import {
   Award,
 } from 'lucide-react';
 import { MOCK_EXAMS } from './data/exams';
+import { LAB_PROBLEMS } from './data/labs';
 import { ChoiceKey, CodingLabRunResult, ExamAttemptState } from './types/exam';
+import { LabAttemptState, LabRunResult } from './types/lab';
 import { computeExamScore } from './lib/grading';
 import {
   createEmptyAttempt,
+  createEmptyLabAttempt,
   loadPersistedState,
   savePersistedState,
 } from './lib/storage';
@@ -25,9 +29,10 @@ import { Test2ACodeAnalysis, Test2BCodingLab } from './components/Test2CodeAnaly
 import { Test3Tracing } from './components/Test3Tracing';
 import { SandboxView } from './components/SandboxView';
 import { CheatsheetView } from './components/CheatsheetView';
+import { LabPracticalView } from './components/LabPracticalView';
 import { MathText } from './components/MathText';
 
-type AppPage = 'exams' | 'sandbox' | 'cheatsheet';
+type AppPage = 'lab' | 'exams' | 'sandbox' | 'cheatsheet';
 type ExamTab = 'overview' | 'test1' | 'test2a' | 'test2b' | 'test3';
 
 function formatTimer(seconds: number): string {
@@ -37,11 +42,13 @@ function formatTimer(seconds: number): string {
 }
 
 export default function App() {
-  const initial = useMemo(() => loadPersistedState(MOCK_EXAMS), []);
+  const initial = useMemo(() => loadPersistedState(MOCK_EXAMS, LAB_PROBLEMS), []);
   const [darkMode, setDarkMode] = useState<boolean>(initial.darkMode);
   const [activeExamId, setActiveExamId] = useState<string>(initial.activeExamId);
   const [attempts, setAttempts] = useState<Record<string, ExamAttemptState>>(initial.attempts);
-  const [page, setPage] = useState<AppPage>('exams');
+  const [activeLabId, setActiveLabId] = useState<string>(initial.activeLabId);
+  const [labAttempts, setLabAttempts] = useState<Record<string, LabAttemptState>>(initial.labAttempts);
+  const [page, setPage] = useState<AppPage>('lab');
   const [tab, setTab] = useState<ExamTab>('overview');
 
   // 90-minute optional mock exam timer
@@ -50,8 +57,8 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', darkMode);
-    savePersistedState({ darkMode, activeExamId, attempts });
-  }, [darkMode, activeExamId, attempts]);
+    savePersistedState({ darkMode, activeExamId, attempts, activeLabId, labAttempts });
+  }, [darkMode, activeExamId, attempts, activeLabId, labAttempts]);
 
   useEffect(() => {
     if (!timerRunning) return;
@@ -83,8 +90,52 @@ export default function App() {
             }, 0) / completed.length
           )
         : null;
-    return { completedCount: completed.length, avgPercentage: avg };
-  }, [attempts]);
+    const labsSolved = LAB_PROBLEMS.filter((lb) => labAttempts[lb.id]?.solved).length;
+    const labTestsPassed = LAB_PROBLEMS.reduce(
+      (acc, lb) => acc + (labAttempts[lb.id]?.lastResult?.passedCount ?? 0),
+      0
+    );
+    const labTestsTotal = LAB_PROBLEMS.length * 6;
+    return {
+      completedCount: completed.length,
+      avgPercentage: avg,
+      labsSolved,
+      labTestsPassed,
+      labTestsTotal,
+    };
+  }, [attempts, labAttempts]);
+
+  const handleLabCodeChange = (labId: string, code: string) => {
+    setLabAttempts((prev) => {
+      const lb = LAB_PROBLEMS.find((p) => p.id === labId)!;
+      const current = prev[labId] ?? createEmptyLabAttempt(lb);
+      return { ...prev, [labId]: { ...current, code } };
+    });
+  };
+
+  const handleLabResult = (labId: string, res: LabRunResult) => {
+    setLabAttempts((prev) => {
+      const lb = LAB_PROBLEMS.find((p) => p.id === labId)!;
+      const current = prev[labId] ?? createEmptyLabAttempt(lb);
+      const solved = res.totalCount > 0 && res.passedCount === res.totalCount;
+      return {
+        ...prev,
+        [labId]: {
+          ...current,
+          lastResult: res,
+          solved: current.solved || solved,
+        },
+      };
+    });
+  };
+
+  const handleResetLab = (labId: string) => {
+    const lb = LAB_PROBLEMS.find((p) => p.id === labId)!;
+    setLabAttempts((prev) => ({
+      ...prev,
+      [labId]: createEmptyLabAttempt(lb),
+    }));
+  };
 
   const updateAttempt = (examId: string, updater: (prev: ExamAttemptState) => ExamAttemptState) => {
     setAttempts((prev) => {
@@ -169,8 +220,20 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#fafafa] text-neutral-900 transition-colors dark:bg-neutral-950 dark:text-neutral-100">
-      {/* Floating left pill icon rail matching Image 1 */}
+      {/* Floating left pill icon rail matching DevTrack */}
       <aside className="fixed left-4 top-20 z-30 hidden flex-col items-center gap-2 rounded-full border border-neutral-200 bg-white p-1.5 shadow-sm xl:flex dark:border-neutral-800 dark:bg-neutral-900">
+        <button
+          type="button"
+          onClick={() => setPage('lab')}
+          title="Finals Lab Practical (10 DFT/FFT Variations)"
+          className={`flex h-9 w-9 items-center justify-center rounded-full transition ${
+            page === 'lab'
+              ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-900'
+              : 'text-neutral-500 hover:bg-neutral-100 dark:text-neutral-400 dark:hover:bg-neutral-800'
+          }`}
+        >
+          <FlaskConical className="h-4 w-4" />
+        </button>
         <button
           type="button"
           onClick={() => setPage('exams')}
@@ -220,12 +283,12 @@ export default function App() {
 
       {/* Main Container */}
       <div className="mx-auto max-w-[1140px] px-4 pb-16 pt-5 sm:px-6 lg:pl-20 xl:pl-6">
-        {/* Top Nav Bar matching Image 1 */}
+        {/* Top Nav Bar matching DevTrack */}
         <header className="mb-8 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={() => setPage('exams')}
+              onClick={() => setPage('lab')}
               className="mr-1 text-sm font-semibold tracking-tight text-neutral-900 dark:text-neutral-100"
             >
               CompSciTrack
@@ -233,18 +296,49 @@ export default function App() {
             <span className="rounded-md border border-neutral-200 bg-white px-2.5 py-0.5 text-[11px] font-medium text-neutral-600 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-400">
               CSci 143 • Finals
             </span>
-            <span className="rounded-md border border-neutral-200 bg-white px-2.5 py-0.5 font-mono text-[11px] text-neutral-600 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-400">
-              exams {summaryStats.completedCount}/10
-            </span>
-            <span className="rounded-md border border-neutral-200 bg-white px-2.5 py-0.5 font-mono text-[11px] text-neutral-600 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-400">
-              avg score {summaryStats.avgPercentage !== null ? `${summaryStats.avgPercentage}%` : '--'}
-            </span>
+            {page === 'lab' ? (
+              <>
+                <span className="rounded-md border border-neutral-200 bg-white px-2.5 py-0.5 font-mono text-[11px] text-neutral-600 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-400">
+                  labs {summaryStats.labsSolved}/10
+                </span>
+                <span className="rounded-md border border-neutral-200 bg-white px-2.5 py-0.5 font-mono text-[11px] text-neutral-600 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-400">
+                  tests {summaryStats.labTestsPassed}/{summaryStats.labTestsTotal}
+                </span>
+              </>
+            ) : (
+              <>
+                <span className="rounded-md border border-neutral-200 bg-white px-2.5 py-0.5 font-mono text-[11px] text-neutral-600 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-400">
+                  exams {summaryStats.completedCount}/10
+                </span>
+                <span className="rounded-md border border-neutral-200 bg-white px-2.5 py-0.5 font-mono text-[11px] text-neutral-600 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-400">
+                  avg score {summaryStats.avgPercentage !== null ? `${summaryStats.avgPercentage}%` : '--'}
+                </span>
+              </>
+            )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="hidden text-xs text-neutral-400 sm:inline">
-              Visayas State Univ. • Computational Science
-            </span>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {(
+              [
+                { id: 'lab', label: 'Lab Practical' },
+                { id: 'exams', label: 'Mock Exams' },
+                { id: 'sandbox', label: 'Sandbox' },
+                { id: 'cheatsheet', label: 'Cheatsheet' },
+              ] as { id: AppPage; label: string }[]
+            ).map((nav) => (
+              <button
+                key={nav.id}
+                type="button"
+                onClick={() => setPage(nav.id)}
+                className={`rounded-full px-3 py-1.5 text-xs font-medium transition ${
+                  page === nav.id
+                    ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-900'
+                    : 'border border-neutral-200 bg-white text-neutral-600 hover:bg-neutral-100 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-400 dark:hover:bg-neutral-800'
+                }`}
+              >
+                {nav.label}
+              </button>
+            ))}
             <button
               type="button"
               onClick={() => setDarkMode((d) => !d)}
@@ -253,29 +347,25 @@ export default function App() {
             >
               {darkMode ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
             </button>
-            <button
-              type="button"
-              onClick={() => setPage(page === 'sandbox' ? 'exams' : 'sandbox')}
-              className="inline-flex items-center gap-1 rounded-full border border-neutral-200 bg-white px-3.5 py-1.5 text-xs font-medium text-neutral-800 shadow-sm transition hover:bg-neutral-100 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-200 dark:hover:bg-neutral-800"
-            >
-              {page === 'sandbox' ? 'Back to Exams' : 'Python Sandbox'}
-              <ArrowUpRight className="h-3.5 w-3.5" />
-            </button>
           </div>
         </header>
 
-        {/* Page Title Row matching Image 1 */}
+        {/* Page Title Row matching DevTrack */}
         <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
           <div>
             <h1 className="text-2xl font-bold tracking-tight text-neutral-900 dark:text-neutral-100">
-              {page === 'exams'
+              {page === 'lab'
+                ? 'Finals Laboratory Practical'
+                : page === 'exams'
                 ? 'Mock Final Exams'
                 : page === 'sandbox'
                 ? 'Python Scientific Sandbox'
                 : 'Course Cheatsheet'}
             </h1>
             <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
-              {page === 'exams'
+              {page === 'lab'
+                ? '10 DFT/FFT laboratory variations modeled on Final_Exam_Dejos.ipynb (Stockholm dataset) & Berkeley Ch. 24.04 with automated Pyodide test-case judging.'
+                : page === 'exams'
                 ? '10 full-intensity mock exams modeled on last year’s CSci 143 Final Paper (Test I MCQ, Test II-A Code Analysis, Test II-B Coding Box & Test III Tracing).'
                 : page === 'sandbox'
                 ? 'Execute NumPy, SciPy, SymPy, and Matplotlib code directly in your browser.'
@@ -284,17 +374,39 @@ export default function App() {
           </div>
 
           <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setPage(page === 'cheatsheet' ? 'exams' : 'cheatsheet')}
-              className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-4 py-2 text-xs font-medium text-neutral-800 shadow-sm transition hover:bg-neutral-100 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-200 dark:hover:bg-neutral-800"
-            >
-              {page === 'cheatsheet' ? 'Return to Mock Exams' : 'Open Formula Cheatsheet'}
-              <ArrowRight className="h-3.5 w-3.5" />
-            </button>
+            {page === 'lab' ? (
+              <button
+                type="button"
+                onClick={() => setPage('cheatsheet')}
+                className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-4 py-2 text-xs font-medium text-neutral-800 shadow-sm transition hover:bg-neutral-100 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-200 dark:hover:bg-neutral-800"
+              >
+                Open Formula Cheatsheet
+                <ArrowRight className="h-3.5 w-3.5" />
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setPage('lab')}
+                className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-4 py-2 text-xs font-medium text-neutral-800 shadow-sm transition hover:bg-neutral-100 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-200 dark:hover:bg-neutral-800"
+              >
+                Open Lab Practical
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </button>
+            )}
           </div>
         </div>
 
+        {page === 'lab' && (
+          <LabPracticalView
+            problems={LAB_PROBLEMS}
+            activeLabId={activeLabId}
+            onSelectLab={setActiveLabId}
+            labAttempts={labAttempts}
+            onCodeChange={handleLabCodeChange}
+            onResult={handleLabResult}
+            onResetLab={handleResetLab}
+          />
+        )}
         {page === 'sandbox' && <SandboxView />}
         {page === 'cheatsheet' && <CheatsheetView />}
 
