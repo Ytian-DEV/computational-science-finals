@@ -22,9 +22,9 @@ export function createEmptyAttempt(exam: MockExam): ExamAttemptState {
   };
 }
 
-export function createEmptyLabAttempt(problem: LabProblem): LabAttemptState {
+export function createEmptyLabAttempt(_problem: LabProblem): LabAttemptState {
   return {
-    code: problem.starterCode,
+    code: '',
     solved: false,
   };
 }
@@ -71,10 +71,16 @@ export function loadPersistedState(
     labs.forEach((lb) => {
       const saved = parsed.labAttempts?.[lb.id];
       if (saved) {
+        const savedCode =
+          saved.code !== undefined
+            ? saved.code.trim() === lb.starterCode.trim()
+              ? ''
+              : saved.code
+            : '';
         mergedLabAttempts[lb.id] = {
           ...createEmptyLabAttempt(lb),
           ...saved,
-          code: saved.code || lb.starterCode,
+          code: savedCode,
         };
       }
     });

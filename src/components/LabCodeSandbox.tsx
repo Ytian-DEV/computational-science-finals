@@ -219,11 +219,11 @@ export const LabCodeSandbox: React.FC<LabCodeSandboxProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => onChange(problem.starterCode)}
+              onClick={() => onChange('')}
               className="inline-flex items-center gap-1 rounded-full border border-neutral-200 px-3 py-1 text-xs font-medium text-neutral-700 transition hover:bg-neutral-100 dark:border-neutral-700 dark:text-neutral-300 dark:hover:bg-neutral-800"
             >
               <RotateCcw className="h-3 w-3" />
-              Reset
+              Clear
             </button>
             <button
               type="button"

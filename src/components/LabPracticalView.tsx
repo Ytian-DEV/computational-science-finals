@@ -55,7 +55,7 @@ export const LabPracticalView: React.FC<LabPracticalViewProps> = ({
 
   const activeProblem = problems.find((p) => p.id === activeLabId) ?? problems[0];
   const activeAttempt: LabAttemptState = labAttempts[activeProblem.id] ?? {
-    code: activeProblem.starterCode,
+    code: '',
     solved: false,
   };
 
@@ -236,7 +236,7 @@ export const LabPracticalView: React.FC<LabPracticalViewProps> = ({
               className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-3.5 py-1.5 text-xs font-medium text-neutral-700 transition hover:bg-neutral-100 dark:border-neutral-700 dark:bg-neutral-950 dark:text-neutral-300 dark:hover:bg-neutral-800"
             >
               <Lightbulb className="h-3.5 w-3.5" />
-              {showHints ? 'Hide Hints' : `Hints (${activeProblem.hints.length})`}
+              {showHints ? 'Hide Hints' : `Hints (${activeProblem.hints.length} + Starter)`}
             </button>
             <button
               type="button"
@@ -260,23 +260,43 @@ export const LabPracticalView: React.FC<LabPracticalViewProps> = ({
 
           {/* Collapsible Hints Drawer */}
           {showHints && (
-            <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50/50 p-4 dark:border-amber-900/50 dark:bg-amber-950/20">
-              <div className="mb-2 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-400">
-                <Lightbulb className="h-3.5 w-3.5" />
-                <span>Implementation Hints</span>
+            <div className="mt-3 space-y-4 rounded-xl border border-amber-300 bg-amber-50 p-4 dark:border-amber-800 dark:bg-amber-950">
+              <div>
+                <div className="mb-2 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-amber-800 dark:text-amber-300">
+                  <Lightbulb className="h-3.5 w-3.5" />
+                  <span>Implementation Hints</span>
+                </div>
+                <ul className="space-y-1.5 text-xs text-neutral-800 dark:text-neutral-200">
+                  {activeProblem.hints.map((h, i) => (
+                    <li key={i} className="flex items-start gap-2">
+                      <span className="font-mono text-[11px] font-semibold text-amber-700 dark:text-amber-400">
+                        {i + 1}.
+                      </span>
+                      <span>
+                        <MathText text={h} />
+                      </span>
+                    </li>
+                  ))}
+                </ul>
               </div>
-              <ul className="space-y-1.5 text-xs text-neutral-700 dark:text-neutral-300">
-                {activeProblem.hints.map((h, i) => (
-                  <li key={i} className="flex items-start gap-2">
-                    <span className="font-mono text-[11px] font-semibold text-amber-600 dark:text-amber-400">
-                      {i + 1}.
-                    </span>
-                    <span>
-                      <MathText text={h} />
-                    </span>
-                  </li>
-                ))}
-              </ul>
+
+              <div className="border-t border-amber-300 pt-3 dark:border-amber-800">
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-amber-800 dark:text-amber-300">
+                    Starter Code Template
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => onCodeChange(activeProblem.id, activeProblem.starterCode)}
+                    className="rounded-full border border-amber-300 bg-white px-3 py-1 text-[11px] font-medium text-neutral-900 transition hover:bg-amber-100 dark:border-amber-700 dark:bg-neutral-900 dark:text-neutral-100 dark:hover:bg-neutral-800"
+                  >
+                    Load Starter into Editor
+                  </button>
+                </div>
+                <pre className="max-h-72 overflow-auto rounded-lg border border-amber-300 bg-white p-3 font-mono text-[11.5px] leading-relaxed text-neutral-800 dark:border-amber-800 dark:bg-neutral-900 dark:text-neutral-200">
+                  {activeProblem.starterCode}
+                </pre>
+              </div>
             </div>
           )}
         </div>
